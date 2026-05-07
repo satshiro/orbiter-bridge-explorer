@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Orbiter Reverse Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d0d0d;
+      color: #e0e0e0;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 640px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin-top: 0.5rem;
+      font-size: 0.88rem;
+      color: #666;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.5rem;
+    }
+
+    input {
+      flex: 1;
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #e0e0e0;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus { border-color: #444; }
+    input::placeholder { color: #444; }
+
+    button {
+      background: #fff;
+      border: none;
+      border-radius: 8px;
+      color: #0d0d0d;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 22px;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover { opacity: 0.85; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid #222;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-header span {
+      font-size: 13px;
+      font-weight: 500;
+      color: #aaa;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .badge-green { background: #1a2e1a; color: #4caf50; }
+    .badge-red   { background: #2e1a1a; color: #f44336; }
+    .badge-blue  { background: #1a1f2e; color: #5c9cf5; }
+
+    .chains {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 18px;
+      border-bottom: 1px solid #222;
+    }
+
+    .chain-box {
+      background: #111;
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    .chain-box .label {
+      font-size: 10px;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .chain-box .chain-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .chain-box .amount {
+      font-size: 12px;
+      color: #666;
+      margin-top: 3px;
+      font-family: monospace;
+    }
+
+    .arrow {
+      color: #444;
+      font-size: 18px;
+      text-align: center;
+    }
+
+    .details {
+      padding: 6px 0;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 9px 18px;
+      border-bottom: 1px solid #1e1e1e;
+      gap: 12px;
+    }
+
+    .detail-row:last-child { border-bottom: none; }
+
+    .detail-row .key {
+      font-size: 12px;
+      color: #555;
+      white-space: nowrap;
+      padding-top: 1px;
+    }
+
+    .detail-row .val {
+      font-size: 12px;
+      color: #ccc;
+      font-family: 'Courier New', monospace;
+      word-break: break-all;
+      text-align: right;
+    }
+
+    .explorer-link {
+      display: block;
+      margin: 14px 18px;
+      padding: 10px 16px;
+      background: #111;
+      border: 1px solid #2a2a2a;
+      border-radius: 8px;
+      color: #5c9cf5;
+      font-size: 13px;
+      text-decoration: none;
+      text-align: center;
+      transition: background 0.2s;
+    }
+
+    .explorer-link:hover { background: #161616; }
+
+    .error-box {
+      background: #1e1010;
+      border: 1px solid #3a1a1a;
+      border-radius: 12px;
+      padding: 16px 18px;
+      color: #f44336;
+      font-size: 13px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 2rem;
+      color: #555;
+      font-size: 14px;
+    }
+
+    .dot-anim::after {
+      content: '';
+      animation: dots 1.2s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+      0%   { content: ''; }
+      25%  { content: '.'; }
+      50%  { content: '..'; }
+      75%  { content: '...'; }
+    }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 12px;
+      color: #333;
+    }
+
+    footer a { color: #444; text-decoration: none; }
+    footer a:hover { color: #666; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Orbiter Reverse Tracker</h1>
+      <p>Trova l'origine di una transazione ricevuta tramite Orbiter Finance</p>
+    </header>
+
+    <div class="search-row">
+      <input
+        type="text"
+        id="hashInput"
+        placeholder="Incolla l'hash della tx di arrivo..."
+        onkeydown="if(event.key==='Enter') search()"
+      />
+      <button onclick="search()" id="btn">Cerca</button>
+    </div>
+
+    <div id="output"></div>
+
+    <footer>
+      Powered by <a href="https://docs.orbiter.finance" target="_blank">Orbiter Finance API</a>
+    </footer>
+  </div>
+
+  <script>
+    const CHAIN_NAMES = {
+      "1": "Ethereum", "10": "Optimism", "56": "BNB Chain",
+      "137": "Polygon", "42161": "Arbitrum", "43114": "Avalanche",
+      "8453": "Base", "324": "zkSync Era", "59144": "Linea"
+    };
+
+    function chainName(id) {
+      return CHAIN_NAMES[id] || ("Chain " + id);
+    }
+
+    function fmtAmount(amount, symbol) {
+      if (!amount || amount === "0") return "—";
+      const n = parseFloat(amount);
+      return isNaN(n) ? amount : n.toFixed(6) + " " + (symbol || "");
+    }
+
+    function fmtDate(ts) {
+      if (!ts) return "—";
+      const d = new Date(parseInt(ts) * 1000);
+      return isNaN(d) ? ts : d.toLocaleString("it-IT");
+    }
+
+    function shortHash(h) {
+      if (!h) return "—";
+      return h.length > 18 ? h.slice(0, 10) + "…" + h.slice(-8) : h;
+    }
+
+    async function search() {
+      const hash = document.getElementById("hashInput").value.trim();
+      const btn = document.getElementById("btn");
+      const out = document.getElementById("output");
+
+      if (!hash) {
+        out.innerHTML = `<div class="error-box">Inserisci un hash prima di cercare.</div>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "…";
+      out.innerHTML = `<div class="loading"><span class="dot-anim">Ricerca in corso</span></div>`;
+
+      try {
+        const res = await fetch("/api/trace/" + encodeURIComponent(hash));
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          out.innerHTML = `<div class="error-box">${data.error || "Errore sconosciuto."}</div>`;
+          return;
+        }
+
+        out.innerHTML = `
+          <div class="card">
+            <div class="card-header">
+              <span>Transazione trovata</span>
+              <span class="badge badge-green">✓ Origine individuata</span>
+            </div>
+
+            <div class="chains">
+              <div class="chain-box">
+                <div class="label">Chain sorgente</div>
+                <div class="chain-name">${chainName(data.source_chain)}</div>
+                <div class="amount">${fmtAmount(data.source_amount, data.source_symbol)}</div>
+              </div>
+              <div class="arrow">→</div>
+              <div class="chain-box">
+                <div class="label">Chain destinazione</div>
+                <div class="chain-name">${chainName(data.target_chain)}</div>
+                <div class="amount">${fmtAmount(data.target_amount, data.target_symbol)}</div>
+              </div>
+            </div>
+
+            <div class="details">
+              <div class="detail-row">
+                <span class="key">Tx partenza</span>
+                <span class="val">${shortHash(data.source_id)}</span>
+              </div>
+              <div class="detail-row">
+                <span class="key">Tx arrivo</span>
+                <span class="val">${shortHash(data.arrival_hash)}</span>
+              </div>
+              <div class="detail-row">
+                <span class="key">Mittente</span>
+                <span class="val">${shortHash(data.sender)}</span>
+              </div>
+              <div class="detail-row">
+                <span class="key">Destinatario</span>
+                <span class="val">${shortHash(data.receiver)}</span>
+              </div>
+              <div class="detail-row">
+                <span class="key">Data partenza</span>
+                <span class="val">${fmtDate(data.source_time)}</span>
+              </div>
+              <div class="detail-row">
+                <span class="key">Data arrivo</span>
+                <span class="val">${fmtDate(data.target_time)}</span>
+              </div>
+            </div>
+
+            ${data.explorer_url ? `<a class="explorer-link" href="${data.explorer_url}" target="_blank" rel="noopener noreferrer">↗ Vedi tx originale su explorer</a>` : ""}
+          </div>
+        `;
+      } catch (e) {
+        out.innerHTML = `<div class="error-box">Errore di rete: ${e.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Cerca";
+      }
+    }
+  </script>
+</body>
+</html>
